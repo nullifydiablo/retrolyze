@@ -1,40 +1,29 @@
-# FrameSift
+# retrolyze
 
-FrameSift exports **128 × 128 screenshots with the original game background** from offline CS2 demos. For each visible opponent in each recorded frame, it picks a random crop that contains the full visible silhouette and saves a matching transparent cutout. It processes all planned player views without waiting for a shot or a damage event.
+**retrolyze is a native Windows C++17 app for exporting labelled screenshots from offline CS2 replays.** It follows living players through complete rounds. Each visible opponent gets a random 128 × 128 crop with the original scene, a matching transparent cutout and a record of the visible body and head measurements.
 
-An enemy qualifies at **10 visible source pixels**. An arm and a leg on opposite sides of cover belong to the same crop. The wall between them appears in the screenshot and stays transparent in the cutout. Two qualifying enemies in one frame produce two pairs of images.
+[Windows setup and build guide](tools/retrolyze/README.md) · [C++ source](tools/retrolyze/src) · [Tests](tools/retrolyze/tests)
 
 ## Start here
 
-**Windows** — Open `FrameSift.exe`, select an unpacked `.dem` and choose **Check plan**. With Steam running and CS2 closed, use **Quick test** for a two-second sample. **Full export** processes all planned player views. The app launches CS2 through HLAE for offline demo playback only. Never join a server in that window. See the [Windows guide and build instructions](tools/framesift/WINDOWS.md).
+1. Open `retrolyze.exe` in the portable folder. Choose an unpacked `.dem` and click **Check plan**.
+2. Close CS2 and keep Steam running. Click **Quick test** for a short capture. HLAE starts CS2 in a separate offline recording window. Never join a server in this session.
+3. Inspect the screenshots and `annotations.jsonl`. Choose **Full export** for every planned view. Keep **RGB threads** on **Auto** for an initial run.
 
-| Your input | Command | What you need |
-| --- | --- | --- |
-| [CS2 demo on Windows](tools/framesift/WINDOWS.md) | `FrameSift.exe` or `python -m framesift.windows` | Windows x64, Steam, compatible CS2, HLAE and FFmpeg |
-| [CS2 demo on Linux](tools/framesift/DEMOS.md) | `python -m framesift.demo` | A supported Linux CS2 build, NVIDIA, Docker and the local CounterStrike-Dataset renderer |
-| [Recorded match](tools/framesift/CAPTURE.md) | `python -m framesift capture` | RGB clips, poses, cameras, matching model assets and map mesh |
-| [Labelled images](tools/framesift/README.md) | `python -m framesift images` | RGB frames and aligned player ID masks on Windows or Linux |
-| [3D points only](tools/framesift/RAYS.md) | `python -m framesift.raycast` | Recorded camera positions and either a map mesh or test triangles |
+The app uses parallel video decoders, two PNG writers and one-view lookahead when disk space permits. A complete match may take hours because the game renders each camera and its visibility layers separately.
 
-To preview a match from a Windows source checkout with the Windows dependencies installed, run
+## What the measurements mean
 
-```powershell
-cd tools/framesift
-python -m framesift.windows --demo "D:\Demos\match.dem" --mode plan
-```
+An opponent needs at least ten visible source pixels in total. Disconnected visible parts stay together. A wall between an arm and a leg remains visible in the RGB crop and transparent in the cutout. Both files use the same window and labels. Large subjects scale down to fit. Each row describes the selected opponent, even if the RGB crop includes other people.
 
-The original Windows HUD remains available in [the upstream guide](README.upstream.md).
+The annotated `tick` belongs to the recorded replay camera. The exporter saves its integer tick and fraction, per-player mask pixel counts and bounding boxes in both coordinate spaces. Optional map rays test recorded points against static geometry. The visible pixels determine which screenshots qualify.
 
-## Measurements
+Head regions use visible character materials. A covered or unrecognised head can have no box. Smoke, flash effects and skin variations can affect accuracy. A replay cannot recover the original monitor presentation timestamp.
 
-`annotations.jsonl` gives the POV, enemy, frame ID, replay tick and visible body and head boxes in both source and crop pixels. Hidden heads have no box. Large subjects are scaled down to fit. The original pixel areas and dimensions remain available. See [output conventions](tools/framesift/README.md#coordinates).
+## Project and credits
 
-Windows uses depth-tested per-player image layers rendered with the replay, with an extra material layer for heads. Linux uses animated meshes, model weights and optional recorded depth. Both can add map raycasts. A joint behind a corner can still have a visible sleeve, so **visible pixels decide whether a crop is saved**. Head segmentation and smoke and flash handling are approximate.
+The Windows exporter in [tools/retrolyze](tools/retrolyze) runs without Python. The app, planning logic, threaded capture controller, mask processing, crop generation, PNG export and map raycaster are C++. The HLAE recording bridge uses JavaScript. A small Node adapter passes demo data from the native Rust parser to C++.
 
-## Verification
+The earlier [FrameSift tools](tools/framesift/README.md) remain for compatibility, including the optional Linux renderer, image manifest importer and reference tests. The [original HUD documentation](README.upstream.md) covers the upstream project.
 
-The test suite includes a synthetic two-round recording, real OpenGL rendering, animated occlusion, recorded depth, point visibility and exact crop measurements. Full demo replay needs a compatible host. See [how to run the tests](tools/framesift/README.md#tests).
-
-## Credits
-
-FrameSift is a fork of [cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) by Konstantin Auffinger. [MIT licence](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md). The offline tools use [Awpy](https://awpy.readthedocs.io/en/latest/visibility.html), [HLAE](https://www.advancedfx.org/) on Windows and a separate checkout of [CounterStrike-Dataset](https://github.com/AnirudhhRamesh/CounterStrike-Dataset) on Linux. This repository contains no game assets or recordings.
+This repository is a fork of [cs-demo-ui](https://github.com/kauffinger/cs-demo-ui) by Konstantin Auffinger. [MIT licence](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md). See the [Windows guide](tools/retrolyze/README.md#credits) for the replay components and their sources. The repository contains no private demos, player images or game installations.
