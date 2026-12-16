@@ -330,8 +330,18 @@ void validate_layers(const std::vector<Plane>& layers, std::size_t actors, const
 
 } // namespace
 
+bool ViewTimeline::accept(double tick) {
+    require(std::isfinite(tick), "Invalid demo time");
+    if (!accepted_.empty() && tick <= accepted_.back()) {
+        if (std::binary_search(accepted_.begin(), accepted_.end(), tick)) return false;
+        throw std::runtime_error("Demo time moved backwards to an unseen timestamp");
+    }
+    accepted_.push_back(tick);
+    return true;
+}
+
 Result process_frame(const Json& job, const Json& meta, const Json& smokes,
-                     const std::vector<Plane>& layers, std::mt19937_64& rng) {
+                     const std::vector<Plane>& layers, std::mt19937_64& rng, ViewTimeline& timeline) {
     Result result;
     const auto& viewer = job.at("viewer");
     const auto& enemies = job.at("enemies");
@@ -341,6 +351,10 @@ Result process_frame(const Json& job, const Json& meta, const Json& smokes,
     if (!meta.value("valid", false) || tick < job.at("start").get<double>() ||
         tick >= job.at("end").get<double>()) {
         result.flag = "outside_view";
+        return result;
+    }
+    if (!timeline.accept(tick)) {
+        result.flag = "repeated_time";
         return result;
     }
     if (!usable(viewer, tick)) {

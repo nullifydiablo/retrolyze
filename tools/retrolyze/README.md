@@ -26,6 +26,8 @@ Open `annotations.jsonl`. Each line describes one opponent in one frame. File pa
 
 The planner follows living human players with stable Steam IDs after freeze time until death, disconnection or round transition. It skips warmup, partial rounds and spectator cameras. A late substitute can be missed. Flash intervals and conservative smoke estimates can exclude some visible pixels. Model materials, transparency and animation can affect head outlines. The exporter validates video dimensions, timestamps and frame counts and does not infer invisible anatomy.
 
+If demo playback briefly repeats a timestamp, the first valid frame at that exact tick and fraction is kept. Later copies appear under `frame_flags.repeated_time` in the clip summary. All video layers still advance together. A backward jump to an unseen valid timestamp stops the export.
+
 ## Command line
 
 The Windows executable accepts the following PowerShell examples. Use a new output directory and report filename each time. Quoted paths inside the argument string support spaces.

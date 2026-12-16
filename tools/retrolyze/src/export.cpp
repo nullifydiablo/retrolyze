@@ -130,7 +130,7 @@ Json save_clip(const Options& opt, const fs::path& take, const Json& job, const 
     labels.exceptions(std::ios::badbit|std::ios::failbit);
     Writers writers;
     size_t crops=0,valid=0,small=0;
-    double last=-1.0;
+    ViewTimeline timeline;
     Json flags=Json::object(), heads=Json::object();
     opt.log("Processing "+key+" ("+std::to_string(metadata.size())+" frames)");
     decode(opt,take,job.at("enemies").size(),metadata,[&](size_t i,const std::vector<Plane>& layers) {
@@ -141,13 +141,8 @@ Json save_clip(const Options& opt, const fs::path& take, const Json& job, const 
             fixed=view;
             fixed["windows"]=location->second;
         }
-        auto result=process_frame(job,fixed.is_null()?view:fixed,smokes,layers,rng);
-        if (result.flag!="outside_view") {
-            const double tick=view.at("tick").get<double>();
-            require(tick>=last,"Demo time moved backwards within a recording");
-            last=tick;
-            ++valid;
-        }
+        auto result=process_frame(job,fixed.is_null()?view:fixed,smokes,layers,rng,timeline);
+        if (result.flag!="outside_view" && result.flag!="repeated_time") ++valid;
         increment(flags,result.flag);
         small+=size_t(result.small);
         for (auto& sample : result.samples) {

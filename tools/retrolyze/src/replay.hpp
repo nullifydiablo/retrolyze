@@ -35,6 +35,13 @@ struct Result {
     int small = 0;
     std::string flag;
 };
+// One timeline per camera. Preserve the source index even when the demo
+// clock briefly rewinds and presents the same timestamp a second time.
+class ViewTimeline {
+    std::vector<double> accepted_;
+public:
+    bool accept(double tick);
+};
 using Save = std::function<void(const fs::path&, const Json&, const Json&)>;
 fs::path app_dir();
 std::string utf8(std::wstring s);
@@ -49,7 +56,7 @@ Json plan_demo(const Options& opt);
 void record(const Options& opt, const Json& plan, const fs::path& game,
             const fs::path& steam, const Save& save);
 Result process_frame(const Json& job, const Json& meta, const Json& smokes,
-                     const std::vector<Plane>& layers, std::mt19937_64& rng);
+                     const std::vector<Plane>& layers, std::mt19937_64& rng, ViewTimeline& timeline);
 Json run(const Options& opt);
 fs::path find_game();
 int gui();

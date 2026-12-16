@@ -45,7 +45,10 @@ struct Fixture {
     std::uint8_t& pixel(int layer, int x, int y) {
         return layers.at(layer).data.at(y * layers.at(layer).width + x);
     }
-    Result run() { return rc::process_frame(job, meta, smokes, layers, rng); }
+    Result run() {
+        rc::ViewTimeline single;
+        return rc::process_frame(job, meta, smokes, layers, rng, single);
+    }
     void rejects() {
         try { run(); }
         catch (const std::invalid_argument&) { return; }
@@ -103,6 +106,33 @@ void visibility() {
     check(f.run().samples.empty(), "Dead players or teammates");
 }
 
+void replayed_frames() {
+    Fixture f(160,160);
+    f.job["viewer"]["blind_intervals"] = Json::array();
+    for (int x=30;x<40;++x) f.pixel(5,x,55)=255;
+    rc::ViewTimeline timeline;
+    auto frame=[&](int i, double tick, bool valid=true) {
+        f.meta["index"]=i;
+        f.meta["tick"]=tick;
+        f.meta["demoTick"]=static_cast<int>(tick);
+        f.meta["valid"]=valid;
+        return rc::process_frame(f.job,f.meta,f.smokes,f.layers,f.rng,timeline);
+    };
+    check(frame(16,100.25).samples.size()==1, "First timestamp");
+    check(frame(17,101.25).samples.size()==1, "Second timestamp");
+    const auto state=f.rng;
+    check(frame(18,77.25,false).flag=="outside_view", "Invalid camera during seek");
+    check(frame(19,100.25).flag=="repeated_time", "Earlier repeated timestamp");
+    check(frame(20,101.25).flag=="repeated_time", "Repeated timestamp");
+    check(f.rng==state, "Repeated frames changed random placements");
+    const auto next=frame(21,102.25);
+    check(next.samples.at(0).annotation.at("frame_id")==21, "Frame index shifted");
+    check(frame(22,102.5).samples.size()==1, "Distinct fraction of a tick");
+    try { frame(23,101.75); }
+    catch (const std::runtime_error&) { return; }
+    throw std::runtime_error("Unseen out-of-order timestamp accepted");
+}
+
 void reduction() {
     Fixture f(256, 256);
     // Source bin (0,0) contains two foreground samples and two background samples.
@@ -146,6 +176,7 @@ void placement() {
 int main() {
     try {
         visibility();
+        replayed_frames();
         reduction();
         placement();
         std::cout << "Pixel tests passed\n";
