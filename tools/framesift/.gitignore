@@ -1,0 +1,8 @@
+.venv/
+*.egg-info/
+build/
+crops/
+*.dem
+*.mkv
+*.mp4
+*.parquet
