@@ -42,10 +42,13 @@ class CropTests(unittest.TestCase):
         self.assertEqual(info["body"]["source"]["xywh"], [20, 22, 3, 80])
         self.assertEqual(info["head"]["source"]["xywh"], [20, 22, 1, 2])
         self.assertEqual(info["head"]["pixels"], 2)
-        self.assertEqual(info["head"]["crop"]["xywh"], [63, 24, 1, 2])
+        left, top, width, height = info["window_xywh"]
+        self.assertEqual((width, height), (128, 128))
+        self.assertTrue(0 <= left <= 16 and 0 <= top <= 16)
+        self.assertEqual(info["head"]["crop"]["xywh"], [20 - left, 22 - top, 1, 2])
         self.assertEqual(info["head"]["source"]["center"], [20.5, 23.0])
         self.assertEqual(np.count_nonzero(rgba[:, :, 3]), 10)
-        self.assertFalse(rgba[64].any())
+        self.assertFalse(rgba[64 - top].any())
         mask[100, 21] = False
         self.assertIsNone(crop(mask, head))
 
@@ -56,8 +59,15 @@ class CropTests(unittest.TestCase):
             rgba, info = crop(mask, np.zeros_like(mask))
             self.assertEqual(info["head"]["state"], "hidden")
             self.assertIsNone(info["head"]["source"])
-            self.assertEqual(info["body"]["crop"]["xywh"], [62, 61, 4, 6])
-            np.testing.assert_array_equal(rgba[61, 62], [12, 34, 56, 255])
+            left, top, width, height = info["window_xywh"]
+            self.assertEqual((width, height), (128, 128))
+            # The corner fixes horizontal placement. All 80 source rows
+            # must fit between the unavoidable top and bottom padding.
+            self.assertEqual(left, 0 if x == 0 else 64)
+            self.assertTrue(-48 <= top <= 0)
+            self.assertEqual(info["body"]["crop"]["xywh"], [x - left, y - top, 4, 6])
+            np.testing.assert_array_equal(rgba[y - top, x - left], [12, 34, 56, 255])
+            self.assertEqual(np.count_nonzero(rgba[..., 3]), 24)
             np.testing.assert_array_equal(rgba[rgba[..., 3] == 0], 0)
 
     def test_exact_fit_and_resize_no_background_bleeding(self):
@@ -96,6 +106,7 @@ class ManifestTest(unittest.TestCase):
         labels[20:30, 15:18] = 3
         labels[80:82, 120:123] = 3
         labels[60:63, 30:33] = 4
+        self.labels = labels
         heads = np.zeros_like(labels)
         heads[20:22, 15:18] = 3
         for filename, data in [("labels", labels), ("head", heads), ("rgb", rgb(labels > 0))]:
@@ -128,9 +139,19 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(rows[1]["rays"]["groups"]["arm"]["clear"], [False, True])
         self.assertEqual(rows[1]["tick"], 200.5)
         for row in rows:
+            x, y, w, h = row["window_xywh"]
+            self.assertEqual((w, h), (128, 128))
+            labels = self.labels[y:y+h, x:x+w]
+            selected = labels == ord(row["player"]) - 96
             with Image.open(self.out / row["image"]) as im:
+                self.assertEqual((im.size, im.mode), ((128, 128), "RGB"))
+                np.testing.assert_array_equal(np.asarray(im), rgb(labels > 0))
+            with Image.open(self.out / row["cutout"]) as im:
                 self.assertEqual((im.size, im.mode), ((128, 128), "RGBA"))
-                self.assertEqual(np.count_nonzero(np.asarray(im)[:, :, 3]), row["body"]["pixels"])
+                rgba = np.asarray(im)
+                np.testing.assert_array_equal(rgba[..., 3], 255 * selected)
+                np.testing.assert_array_equal(rgba[selected, :3], rgb(labels > 0)[selected])
+                self.assertEqual(np.count_nonzero(rgba[..., 3]), row["body"]["pixels"])
         with self.assertRaises(FileExistsError):
             export(manifest_frames(self.path), self.out)
 

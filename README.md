@@ -1,8 +1,8 @@
 # FrameSift
 
-FrameSift extracts **one transparent 128 × 128 PNG per visible enemy per recorded frame** from offline CS2 demos. It processes every available player view across playable rounds, without waiting for a shot or a damage event.
+FrameSift exports **128 × 128 screenshots with the original game background** from offline CS2 demos. For each visible opponent in each recorded frame, it picks a random crop that contains the full visible silhouette and saves a matching transparent cutout. It processes all planned player views without waiting for a shot or a damage event.
 
-An enemy qualifies at **10 visible source pixels**. An arm and a leg on opposite sides of cover belong to the same crop. The space between them stays transparent. Two enemies in the same frame produce two images.
+An enemy qualifies at **10 visible source pixels**. An arm and a leg on opposite sides of cover belong to the same crop. The wall between them appears in the screenshot and stays transparent in the cutout. Two qualifying enemies in one frame produce two pairs of images.
 
 ## Start here
 

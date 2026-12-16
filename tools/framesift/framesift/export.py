@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .core import Frame, Target, extract
+from .core import Frame, Target, context_crop, extract
 from .raycast import Scene, analyze_frame
 
 
@@ -73,7 +73,7 @@ def _trace(frame, target, scene):
                           "clip_from_world": frame.clip_from_world}, scene)
 
 
-def export(frames: Iterable[Frame], out: Path, scene: Scene | None = None):
+def export(frames: Iterable[Frame], out: Path, scene: Scene | None = None, *, rng=None):
     """Stream records. summary.json is written only on clean completion."""
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
@@ -95,7 +95,7 @@ def export(frames: Iterable[Frame], out: Path, scene: Scene | None = None):
                 if str(target.player) == str(frame.pov) or str(target.player) in seen:
                     raise ValueError(f"Self or duplicate target {target.player} in {key}")
                 seen.add(str(target.player))
-                result = extract(frame, target)
+                result = extract(frame, target, rng=rng)
                 if result is None:
                     counts["below_minimum"] += 1
                     continue
@@ -107,13 +107,17 @@ def export(frames: Iterable[Frame], out: Path, scene: Scene | None = None):
                     if frame.demo_tick is not None:
                         record["rays"]["points_xyz"] = target.groups
                 num = counts["crops"]
-                path = Path("images") / f"{num // 1000:06d}" / f"{num:09d}.png"
-                if num % 1000 == 0:
-                    (out / path.parent).mkdir(parents=True)
-                record["image"] = path.as_posix()
+                name = f"{num // 1000:06d}/{num:09d}.png"
+                record["image"] = "images/" + name
+                record["cutout"] = "cutouts/" + name
                 line = json.dumps(record, separators=(",", ":"), allow_nan=False)
-                with (out / path).open("xb") as file:
-                    Image.fromarray(rgba).save(file, format="PNG", compress_level=2)
+                rgb = context_crop(frame.rgb, record["window_xywh"])
+                for field, pixels in (("image", rgb), ("cutout", rgba)):
+                    path = out / record[field]
+                    if num % 1000 == 0:
+                        path.parent.mkdir(parents=True)
+                    with path.open("xb") as file:
+                        Image.fromarray(pixels).save(file, format="PNG", compress_level=2)
                 stream.write(line + "\n")
                 counts["crops"] += 1
                 heads[record["head"]["state"]] += 1

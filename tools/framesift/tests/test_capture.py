@@ -229,6 +229,13 @@ class GpuCaptureTests(unittest.TestCase):
             first = json.loads((out / "annotations.jsonl").read_text().splitlines()[0])
             self.assertEqual(first["head"]["source"]["xywh"], [32, 16, 8, 16])
             self.assertIn("head", first["rays"]["groups"])
+            left, top, _, _ = first["window_xywh"]
+            source = np.s_[-top:64-top, -left:64-left]
             with Image.open(out / first["image"]) as image:
-                self.assertEqual(image.size, (128, 128))
-                self.assertEqual(np.count_nonzero(np.asarray(image)[:, :, 3]), 384)
+                self.assertEqual((image.size, image.mode), ((128, 128), "RGB"))
+                np.testing.assert_array_equal(np.asarray(image)[source], frames[0].rgb)
+            with Image.open(out / first["cutout"]) as image:
+                self.assertEqual((image.size, image.mode), ((128, 128), "RGBA"))
+                alpha = np.asarray(image)[..., 3]
+                self.assertEqual(np.count_nonzero(alpha), 384)
+                np.testing.assert_array_equal(alpha[source] > 0, frames[0].targets[0].visible)

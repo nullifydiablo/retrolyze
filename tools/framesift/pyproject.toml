@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "framesift"
-version = "0.2.0"
-description = "Visible-only per-player crops and point visibility for recorded CS2 demos"
+version = "0.3.0"
+description = "Randomized screenshot crops, player cutouts and visibility labels for recorded CS2 demos"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26,<3", "Pillow>=10"]
 

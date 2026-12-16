@@ -142,8 +142,9 @@ class _Window:
 
         notes = tk.Label(panel, bg="#e3f2f0", fg="#124f48", font=FONT, justify="left",
                          anchor="w", padx=12, pady=10, wraplength=600, text=(
-                             "Check plan reads the demo locally. Quick test records one view for up to "
-                             "128 ticks around an encounter. Full export can take hours.\n"
+                             "Each 128 × 128 screenshot keeps the game background and places the visible "
+                             "player randomly in frame. You also get a matching transparent cutout.\n"
+                             "Quick test records up to 128 ticks. Full export can take hours.\n"
                              "Close CS2 and keep Steam running. HLAE opens CS2 in offline replay mode. "
                              "Never join a server from the recording window."
                          ))

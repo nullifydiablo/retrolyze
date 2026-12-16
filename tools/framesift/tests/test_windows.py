@@ -129,8 +129,10 @@ class WindowsRunnerTests(unittest.TestCase):
                 (self.out / "annotations.jsonl").read_text(encoding="utf8").splitlines()]
         self.assertEqual([(r["pov"], r["player"]) for r in rows], [("100", "101"), ("101", "100")])
         for row, job in zip(rows, self.jobs):
-            self.assertTrue(row["image"].startswith(f"clips/{job.key}/"))
-            self.assertTrue((self.out / row["image"]).is_file())
+            self.assertNotEqual(row["image"], row["cutout"])
+            for field in ("image", "cutout"):
+                self.assertTrue(row[field].startswith(f"clips/{job.key}/"))
+                self.assertTrue((self.out / row[field]).is_file())
             self.assertFalse((self.root / job.key / "take/rgb/video.mkv").exists())
         self.assertEqual(ws.send.call_args_list, [call("next"), call("next")])
         self.log.assert_any_call("Connected")

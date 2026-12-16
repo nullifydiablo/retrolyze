@@ -124,7 +124,8 @@ def _save_view(take, job, metadata, out, index, smokes, scene, report, cancelled
     with (out / dest / "annotations.jsonl").open(encoding="utf8") as part:
         for line in part:
             row = json.loads(line)
-            row["image"] = (dest / row["image"]).as_posix()
+            for field in ("image", "cutout"):
+                row[field] = (dest / row[field]).as_posix()
             index.write(json.dumps(row, separators=(",", ":")) + "\n")
     index.flush()
     report["views"] += 1

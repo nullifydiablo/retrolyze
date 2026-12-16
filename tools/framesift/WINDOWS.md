@@ -1,6 +1,6 @@
 # FrameSift for Windows
 
-FrameSift reads local CS2 replay files and saves one transparent 128 × 128 PNG per qualifying opponent per recorded frame. There is no shot or damage trigger.
+FrameSift reads local CS2 replay files. Each qualifying opponent gets a **128 × 128 screenshot with the real game background** and a matching transparent cutout on every recorded frame. There is no shot or damage trigger.
 
 ## Use the portable app
 
@@ -14,8 +14,10 @@ FrameSift reads local CS2 replay files and saves one transparent 128 × 128 PNG 
 
 ## Reading the result
 
-- Open the top-level `annotations.jsonl` for one JSON object per image. Resolve each `image` path relative to that file. Each folder under `clips` also has its own index. The top-level `summary.json` is written after successful completion. It lists per-view counts, skipped frames and tick ranges.
-- `sequence` identifies the round and view. `pov` and `player` are stable pseudonyms within a match. Each opponent needs **at least 10 visible source pixels**. Disconnected limbs count together. Transparent areas have zero RGB. Subjects larger than 128 pixels are reduced to fit.
+- Open the top-level `annotations.jsonl` for one JSON object per screenshot and cutout pair. Resolve both paths relative to that file. Each folder under `clips` also has its own index. The top-level `summary.json` lists counts of pairs, skipped frames and tick ranges.
+- The `image` field points to an RGB screenshot in `images`. The `cutout` field points to the aligned transparent PNG in `cutouts`. Both files share the same body and head coordinates. The screenshot retains all objects and people in the original scene. Each row describes its selected opponent.
+- Each screenshot uses a fresh random horizontal and vertical crop position. All integer positions that keep the visible player and the window inside the source frame are equally likely. An edge or an exact fit may limit movement along one axis. `window_xywh` records the chosen window. Repeating an export can give different positions.
+- `sequence` identifies the round and view. `pov` and `player` are stable pseudonyms within a match. Each opponent needs **at least 10 visible source pixels**. Disconnected limbs count together. Subjects larger than 128 pixels are reduced to fit with the surrounding scenery.
 - `body` covers the complete visible silhouette including the head. `head` covers visible head-related materials intersected with that silhouette. Both include the original pixel count and `source` and `crop` measurements. In each, `xywh` means left, top, width, height in pixels. `center` uses the same top-left origin. An unavailable head region yields `unknown` and null measurements. The [coordinate guide](README.md#coordinates) explains padding and scale.
 - `tick` is the fractional replay time in ticks at the captured camera view. `demo_tick` is its integer replay clock reading and `tick_fraction` is the remainder. Divide the fraction by 64 for seconds past that tick. `server_tick` uses the sampled round offset when available. `frame_id` is zero-based within the recording, including pre-roll. A replay cannot establish exactly what a player's original monitor presented.
 - `visibility` is `rendered_matte`. The game keeps scene depth in the player layers. The separate `depth_checked` flag refers to the optional Linux depth-video comparison and stays false on Windows.

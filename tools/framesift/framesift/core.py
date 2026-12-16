@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+import random
 
 import numpy as np
 
@@ -79,7 +80,40 @@ def _paint(colors, xs, ys, side):
     return out, u, v
 
 
-def extract(frame: Frame, target: Target):
+def _origin(start, stop, extent, side, rng):
+    """Uniform legal window starts. Use the whole source axis if it is too short."""
+    # The crop contains [start, stop) iff its origin lies in [stop-side, start].
+    # Intersect this with the range that retains as much real scenery as possible.
+    low = max(stop - side, min(0, extent - side))
+    high = min(start, max(0, extent - side))
+    return rng.randint(low, high)
+
+
+def context_crop(rgb, window_xywh):
+    """Sample the recorded scene using the exact window and bins of the cutout."""
+    left, top, side, _ = window_xywh
+    height, width = rgb.shape[:2]
+    x, y = max(0, left), max(0, top)
+    region = rgb[y:top + side, x:left + side]
+    if side > width or side > height:
+        # A square cannot fit this frame. Only unrecorded pixels get grey padding.
+        padded = np.full((side, side, 3), 114, dtype=np.uint8)
+        dx, dy = x - left, y - top
+        padded[dy:dy + region.shape[0], dx:dx + region.shape[1]] = region
+        region = padded
+    if side == SIZE:
+        return region
+
+    # Box-average all colours, including real occluders. Share the exact source
+    # pixel partition with _paint even at non-integer reduction ratios.
+    bins, areas = _bins(side)
+    starts = np.searchsorted(bins, np.arange(SIZE))
+    sums = np.add.reduceat(region, starts, axis=0, dtype=np.uint64)
+    sums = np.add.reduceat(sums, starts, axis=1)
+    return np.rint(sums / areas.reshape(SIZE, SIZE, 1)).astype(np.uint8)
+
+
+def extract(frame: Frame, target: Target, *, rng=None):
     """Return an RGBA array and JSON-safe record, or None below 10 visible pixels."""
     rgb, mask = frame.rgb, target.visible
     if rgb.ndim != 3 or rgb.shape[2] != 3 or rgb.dtype != np.uint8:
@@ -101,7 +135,9 @@ def extract(frame: Frame, target: Target):
     ys += y0
     xs += x0
     side = max(SIZE, x1 - x0, y1 - y0)
-    left, top = (x0 + x1 - side) // 2, (y0 + y1 - side) // 2
+    rng = random if rng is None else rng
+    left = _origin(x0, x1, rgb.shape[1], side, rng)
+    top = _origin(y0, y1, rgb.shape[0], side, rng)
     rgba, u, v = _paint(rgb[ys, xs], xs - left, ys - top, side)
     head = {"state": "unknown", "pixels": None, "source": None, "crop": None}
     if target.head is not None:

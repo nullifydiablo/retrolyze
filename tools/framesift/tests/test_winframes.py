@@ -156,9 +156,16 @@ class TestWindowsRecording(unittest.TestCase):
         self.assertEqual(rows[0]["head"]["source"]["xywh"], [4, 2, 2, 1])
         self.assertEqual(rows[1]["head"]["state"], "unknown")
         self.assertTrue(rows[0]["rays"]["groups"]["test"]["any_visible"])
+        left, top, _, _ = rows[0]["window_xywh"]
+        source = np.s_[-top:24-top, -left:32-left]
         with Image.open(out / rows[0]["image"]) as png:
+            context = np.array(png)
+        self.assertEqual(context.shape, (128, 128, 3))
+        np.testing.assert_array_equal(context[source], layers["rgb"][1])
+        with Image.open(out / rows[0]["cutout"]) as png:
             pixels = np.array(png)
         self.assertEqual(pixels.shape, (128, 128, 4))
+        np.testing.assert_array_equal(pixels[source][..., 3] > 0, result[1].targets[0].visible)
         shown = pixels[pixels[..., 3] > 0]
         self.assertEqual(len(shown), 11)
         self.assertTrue(np.all(shown == [17, 92, 213, 255]))
