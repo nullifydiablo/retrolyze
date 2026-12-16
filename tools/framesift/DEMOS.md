@@ -1,4 +1,6 @@
-# From a CS2 demo to FrameSift crops
+# Linux demo renderer
+
+For Windows, use the [FrameSift desktop app](WINDOWS.md). It processes raw demos with the installed Windows game.
 
 The optional demo runner uses a separate, local [CounterStrike-Dataset checkout](https://github.com/AnirudhhRamesh/CounterStrike-Dataset/tree/01d8931200cd3c1758841b76d7eea6ff83f4602c) and a matching CS2 installation. It requests every playable camera in every available round of one unpacked CS2 `.dem`. It renders at 64 frames per second by default and enables multi-point ray checks. If you already have the RGB clips, camera data and poses, use [capture](CAPTURE.md) directly.
 

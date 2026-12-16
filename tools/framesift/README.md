@@ -1,6 +1,6 @@
 # FrameSift export guide
 
-Use [the demo runner](DEMOS.md) for a raw match, [capture](CAPTURE.md) for recorded match folders, or [raycasts](RAYS.md) for point-level geometry. All example commands start in `tools/framesift`.
+Use the [Windows desktop app](WINDOWS.md) or [Linux demo runner](DEMOS.md) for a raw match, [capture](CAPTURE.md) for recorded match folders, or [raycasts](RAYS.md) for point-level geometry. All example commands start in `tools/framesift`.
 
 ## Existing images
 

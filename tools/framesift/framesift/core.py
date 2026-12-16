@@ -31,6 +31,8 @@ class Frame:
     clip_from_world: list[list[float]] | None = None
     skip_reason: str | None = None
     depth_checked: bool = False
+    demo_tick: int | None = None
+    server_tick: int | None = None
 
 
 def _check_mask(mask, shape):
@@ -121,4 +123,8 @@ def extract(frame: Frame, target: Target):
         "body": {"pixels": area, "source": _bounds(xs, ys), "crop": _bounds(u, v)},
         "head": head,
     }
+    if frame.demo_tick is not None:
+        record.update(demo_tick=frame.demo_tick, tick_fraction=frame.tick - frame.demo_tick,
+                      server_tick=frame.server_tick, visibility="rendered_matte",
+                      camera_xyz=frame.eye, head_method="material_intersection")
     return rgba, record

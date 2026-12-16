@@ -104,6 +104,8 @@ def export(frames: Iterable[Frame], out: Path, scene: Scene | None = None):
                     # A visible sleeve can have every sampled joint behind cover.
                     # Rays never override the denser per-pixel visibility test.
                     record["rays"] = _trace(frame, target, scene)
+                    if frame.demo_tick is not None:
+                        record["rays"]["points_xyz"] = target.groups
                 num = counts["crops"]
                 path = Path("images") / f"{num // 1000:06d}" / f"{num:09d}.png"
                 if num % 1000 == 0:
